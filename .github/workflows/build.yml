@@ -23,22 +23,25 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Prepare Cordova Project
+      - name: Build Capacitor Android App
         run: |
-          npm install -g cordova
-          cordova create app uz.mukamal.ratsya "Mukamal Ratsya"
-          cp config.xml app/config.xml
-          rm -rf app/www/*
-          cp index.html app/www/index.html
-          cd app
-          cordova platform add android
-          cordova build android
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "Mukamal Ratsya" "uz.mukamal.ratsya" --web-dir www
+          mkdir -p www
+          cp index.html www/index.html
+          npx cap add android
+          
+          # AndroidManifest.xml ga mikrofon va orqa fon ruxsatlarini qo'shish
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's/<application/<uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" \/>\n    <uses-permission android:name="android.permission.WAKE_LOCK" \/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" \/>\n    <application/' $MANIFEST
+          
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Mukamal-Ratsya-APK
-          path: app/platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
